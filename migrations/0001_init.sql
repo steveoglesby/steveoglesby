@@ -33,6 +33,9 @@ CREATE TABLE series_settings (
   block_before INTEGER,            -- minutes blocked before the event (the public time stays as is)
   block_after INTEGER,             -- minutes blocked after it
   speakers INTEGER,                -- 1: show speaker and topic (per date), "to be announced" until set
+  public_start TEXT,               -- "HH:MM": the official start shown publicly, when it isn't the calendar's
+  public_end TEXT,                 -- "HH:MM": the official end shown publicly
+  public_link TEXT,                -- https link the public title points to
   updated_at INTEGER
 );
 

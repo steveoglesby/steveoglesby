@@ -44,7 +44,7 @@ Per-date switches are rows in `overrides`, set from the private page:
 - `skip:<event id>` = `1` treats one calendar event as not happening.
 - `info:<event id>` = `{"speaker","topic","note"}` sets one date's speaker and topic (shown publicly when the event shows speakers) and a note only Steve sees.
 
-`series_settings` sets how each recurring event shows publicly (public, town only, hidden), its public title and tag, whether it blocks visits, and its town when the location doesn't say. It can also give a public venue and address and a public note, block extra minutes before or after the event (the public still sees the event's own time), and turn on speaker and topic, shown as "to be announced" until a date's `info:` is set.
+`series_settings` sets how each recurring event shows publicly (public, town only, hidden), its public title and tag, whether it blocks visits, and its town when the location doesn't say. It can also give a public venue and address and a public note, block extra minutes before or after the event (the public still sees the event's own time), show an official start and end in place of the calendar's time, link the public title to an https page, and turn on speaker and topic, shown as "to be announced" until a date's `info:` is set.
 
 A calendar item that can't fit around a trip, a trip drive or a blocking whole-day entry is flagged on the private page and left off the public calendar. A blocking whole-day entry with no town (a speaking tour) takes the whole day.
 

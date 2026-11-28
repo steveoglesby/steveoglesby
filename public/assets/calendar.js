@@ -45,7 +45,14 @@
       row.appendChild(date);
 
       const body = el("div");
-      body.appendChild(el("h3", null, it.title));
+      const h = el("h3");
+      if (it.link && /^https:\/\//.test(it.link)) {
+        const a = el("a", null, it.title);
+        a.href = it.link;
+        a.rel = "noopener";
+        h.appendChild(a);
+      } else h.textContent = it.title;
+      body.appendChild(h);
       const meta = el("div", "meta");
       const when = it.allDay ? (it.tentative ? "Dates to be confirmed" : "All day") : it.time + (it.tentative ? " (time to be confirmed)" : "");
       meta.appendChild(el("span", null, when));

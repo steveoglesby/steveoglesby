@@ -210,6 +210,9 @@
     const note = lab("Public note", Object.assign(el("textarea"), { value: s.public_note || "", maxLength: 500, rows: 2 }));
     const before = lab("Block this many minutes before it", Object.assign(el("input"), { type: "number", min: 0, max: 240, step: 5, value: s.block_before || "" }));
     const after = lab("Block this many minutes after it", Object.assign(el("input"), { type: "number", min: 0, max: 240, step: 5, value: s.block_after || "" }));
+    const pstart = lab("Official start shown publicly", Object.assign(el("input"), { type: "time", value: s.public_start || "" }));
+    const pend = lab("Official end shown publicly", Object.assign(el("input"), { type: "time", value: s.public_end || "" }));
+    const plink = lab("Link for the public title (https://)", Object.assign(el("input"), { type: "url", value: s.public_link || "", maxLength: 300 }));
     const blocks = el("select");
     for (const [v, label] of [["", "As on Google Calendar"], ["1", "Blocks visits"], ["0", "Doesn't block visits"]]) {
       const o = el("option", null, label);
@@ -248,6 +251,9 @@
           block_before: before.value,
           block_after: after.value,
           speakers: spk.checked,
+          public_start: pstart.value,
+          public_end: pend.value,
+          public_link: plink.value,
         }),
       );
     });

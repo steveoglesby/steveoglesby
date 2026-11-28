@@ -146,14 +146,15 @@ test("a weekly club meeting blocks extra time, shows its speaker, and stays off 
       "skip:club_2027-04-22": "1",
     },
     {
-      club: { series_id: "club", visibility: "public", public_location: "Sample BBQ, 1 Main St, Nash, TX", public_note: "Time to connect before the meeting.", block_before: 30, speakers: 1 },
+      club: { series_id: "club", visibility: "public", public_location: "Sample BBQ, 1 Main St, Nash, TX", public_note: "Time to connect before the meeting.", block_before: 30, speakers: 1, public_start: "18:00", public_end: "19:30", public_link: "https://club.example.org/" },
       tour: { series_id: "tour", visibility: "hidden", blocks: 1 },
     },
   );
   const items = publicCalendar(s, "2027-04-01", "2027-04-30").filter((i) => i.title === "Sample Club");
   assert.deepEqual(items.map((i) => i.date), ["2027-04-01", "2027-04-15"]); // not the West trip, the skipped week or the tour
   const first = items[0];
-  assert.equal(first.time, "5:00 PM to 8:00 PM");
+  assert.equal(first.time, "6:00 PM to 7:30 PM"); // the official time, though he's blocked 4:30 to 8
+  assert.equal(first.link, "https://club.example.org/");
   assert.equal(first.location, "Sample BBQ, 1 Main St, Nash, TX");
   assert.equal(first.speaker, "Pat Sample");
   assert.equal(first.topic, "Local races");
