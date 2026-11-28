@@ -154,3 +154,43 @@ textarea { min-height: 90px; resize: vertical; }
 
 /* Appointments and travel, shown only as "Busy" */
 .event.busy h3 { color: var(--muted); font-weight: 400; }
+
+/* Calendar month grid */
+body.cal-month .wrap { max-width: 1060px; }
+.views { display: flex; gap: 6px; margin: 4px 0 8px; }
+.views .mini[aria-pressed="true"] { color: #fff; border-color: var(--accent); background: var(--accent-soft); }
+.mhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 18px 0 10px; }
+.mhead h2 { margin: 0; }
+.mhead .mini[disabled] { opacity: 0.3; cursor: default; }
+.mgrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.mdow { font-family: "Oswald", sans-serif; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; text-align: center; color: var(--faint); padding: 2px 0 4px; }
+.mcell {
+  display: flex; flex-direction: column; align-items: stretch; gap: 3px; text-align: left; min-height: 104px; min-width: 0;
+  font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px; cursor: pointer;
+}
+.mcell.blank { background: transparent; border-color: transparent; cursor: default; }
+.mcell[disabled] { cursor: default; }
+.mcell.past { opacity: 0.35; }
+.mcell.sun:not(.past) { background: transparent; }
+.mcell.today { border-color: var(--accent); }
+.mcell[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
+.mcell:not([disabled]):hover { border-color: rgba(232, 232, 232, 0.35); }
+.mnum { font-family: "Oswald", sans-serif; font-size: 14px; color: var(--muted); }
+.mcell.today .mnum { color: #fff; }
+.chip {
+  display: block; font-size: 13px; line-height: 1.25; padding: 2px 5px; border-radius: 4px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.chip b { font-family: "Oswald", sans-serif; font-weight: 400; font-size: 11px; letter-spacing: 0.04em; }
+.chip.pub { background: var(--accent-soft); color: #f4d3ce; }
+.chip.busy { background: var(--panel-2); color: var(--muted); }
+.chip.tbc { font-style: italic; }
+.more { font-size: 12px; color: var(--faint); padding-left: 5px; }
+.dayinfo { margin-top: 16px; padding-top: 4px; border-top: 1px solid var(--line); }
+.dayinfo .event { grid-template-columns: 0 1fr; gap: 0; }
+@media (max-width: 700px) {
+  .mcell { min-height: 58px; padding: 4px; }
+  .chip { font-size: 0; height: 6px; padding: 0; }
+  .chip b { display: none; }
+  .more { font-size: 10px; padding: 0; }
+}

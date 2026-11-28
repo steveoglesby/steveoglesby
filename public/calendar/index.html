@@ -18,7 +18,12 @@
     <p class="lede">Public events with full details. Private meetings and travel show only as Busy.</p>
     <p class="small">Want Steve to visit your group? <a href="/visit/">Pick an open time</a>. Drive times are estimated from where Steve will be that day.</p>
     <hr class="rule">
-    <div id="list" aria-live="polite"><p class="empty">Loading the calendar…</p></div>
+    <div class="views" role="group" aria-label="Calendar view">
+      <button type="button" class="mini" data-view="month" aria-pressed="false">Month</button>
+      <button type="button" class="mini" data-view="list" aria-pressed="false">List</button>
+    </div>
+    <div id="grid" aria-live="polite"><p class="empty">Loading the calendar…</p></div>
+    <div id="list" aria-live="polite" hidden><p class="empty">Loading the calendar…</p></div>
     <p class="small faint" id="updated"></p>
   </div>
   <script src="/assets/calendar.js" defer></script>
