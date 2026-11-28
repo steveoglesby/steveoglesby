@@ -60,8 +60,8 @@
     }
     data = await r.json();
     $("synced").textContent = data.updated
-      ? `Google Calendar copied ${when(data.updated)}. Drive times start from ${data.home}.`
-      : `Google Calendar hasn't been copied in yet. Drive times start from ${data.home}.`;
+      ? `Google Calendar copied ${when(data.updated)}. Drive times start from where you wake up that day (${data.home} unless you're away).`
+      : `Google Calendar hasn't been copied in yet. Drive times start from where you wake up that day (${data.home} unless you're away).`;
     renderRequests();
     renderTrips();
     renderAgenda();
