@@ -10,7 +10,7 @@ import { leg, padFor } from "../lib/travel.js";
 import { localToUtc } from "../lib/time.js";
 
 const NOW = Date.parse("2027-03-01T12:00:00Z");
-const config = mergeConfig({
+const baseConfig = {
   home: "New Boston, TX",
   calendarPlaces: { church: "Texarkana, TX" },
   holds: [{ id: "wed", dow: 3, from: "17:30", to: "21:00", place: "Texarkana, TX", label: "Wednesday evening", absorb: { calendar: "church" } }],
@@ -35,7 +35,8 @@ const config = mergeConfig({
       arrive: { daysBefore: 1, leave: "08:00" },
     },
   ],
-});
+};
+const config = mergeConfig(baseConfig);
 
 const ev = (id, date, from, to, extra = {}) => ({
   id,
@@ -238,4 +239,86 @@ test("suggested times favor days he's already nearby, soonest first among equals
     assert.ok(![0, 6].includes(new Date(`${p.date}T12:00:00Z`).getUTCDay()), "never a weekend at home");
     assert.ok(p.times && !/Tyler|Texarkana|meeting/i.test(p.times));
   }
+});
+
+// A fourth-Tuesday evening meeting with an optional lunch before it, a weekly
+// coffee he'd like to make, and a week off.
+const config2 = mergeConfig({
+  ...baseConfig,
+  trips: [
+    ...baseConfig.trips,
+    {
+      id: "fourth",
+      label: "Fourth Tuesday meeting",
+      anchor: { dow: 2, nth: 4 },
+      skipMonths: [12],
+      event: { title: "Fourth Tuesday meeting", start: "17:30", end: "19:30", place: "Shreveport, LA", visibility: "city", assume: true },
+    },
+  ],
+  holds: [
+    ...baseConfig.holds,
+    { id: "lunch", dow: 2, nth: 4, skipMonths: [12], from: "13:30", to: "15:00", place: "Shreveport, LA", label: "Lunch", yieldBefore: "12:00" },
+  ],
+  anchors: [{ id: "coffee", dow: 3, from: "08:00", to: "09:00", place: "Tyler, TX", label: "Coffee" }],
+  offDays: [{ from: "2027-04-12", to: "2027-04-16", note: "Steve isn't scheduling visits over the holidays." }],
+});
+const sched2 = (from = "2027-04-01", to = "2027-04-30") => build({ from, to, events: [], settings: {}, overrides: {}, requests: [], config: config2 });
+
+test("a fourth-Tuesday meeting blocks the evening, skips December, and its lunch gives way only to a morning visit", () => {
+  const s = sched2();
+  const shv = findPlace("Shreveport, LA");
+  const monroe = findPlace("Monroe, LA");
+  assert.ok(monroe);
+  assert.equal(evaluate(s, "2027-04-27", 18 * 60, shv, NOW).status, "busy"); // the meeting
+  assert.equal(evaluate(s, "2027-04-27", 12 * 60 + 30, shv, NOW).status, "busy"); // lunch holds in the afternoon
+  // A morning visit far enough away to run into lunch is fine: he'd skip it.
+  assert.equal(evaluate(s, "2027-04-27", 10 * 60, monroe, NOW).status, "open");
+  assert.equal(evaluate(s, "2027-04-20", 18 * 60, shv, NOW).status, "open"); // only the 4th Tuesday
+  const dec = sched2("2027-12-01", "2027-12-31");
+  const NOV = Date.parse("2027-11-15T12:00:00Z");
+  assert.equal(evaluate(dec, "2027-12-28", 18 * 60, shv, NOV).status, "open"); // no December meeting
+  assert.equal(evaluate(dec, "2027-12-28", 14 * 60, shv, NOV).status, "open");
+});
+
+test("a calendar lunch he'd skip gives way to a morning visit, and blocks its drive after", () => {
+  const lunch = ev("tt", "2027-04-27", 13 * 60 + 30, 15 * 60, { city: "Shreveport, LA", title: "Think-Tank Tuesday" });
+  const s = sched([lunch], {}, { tt: { visibility: "city", block_after: 30, yield_before: "12:00" } });
+  const shv = findPlace("Shreveport, LA");
+  // A morning visit far enough away to run into lunch is fine: he'd skip it.
+  assert.equal(evaluate(s, "2027-04-27", 10 * 60, findPlace("Monroe, LA"), NOW).status, "open");
+  // From noon on, lunch holds, with the drive after it.
+  assert.equal(evaluate(s, "2027-04-27", 12 * 60 + 30, shv, NOW).status, "busy");
+  assert.equal(evaluate(s, "2027-04-27", 15 * 60, shv, NOW).status, "busy");
+  assert.equal(evaluate(s, "2027-04-27", 15 * 60 + 30, shv, NOW).status, "open");
+  // Without the setting it blocks the morning drive as before.
+  const plain = sched([lunch], {}, { tt: { visibility: "city" } });
+  assert.notEqual(evaluate(plain, "2027-04-27", 10 * 60, findPlace("Monroe, LA"), NOW).status, "open");
+});
+
+test("days off take no visits and say so without saying where", () => {
+  const s = sched2();
+  const tex = findPlace("Texarkana, TX");
+  assert.equal(evaluate(s, "2027-04-14", 10 * 60, tex, NOW).status, "closed");
+  const c = checkSlot(s, "2027-04-14", 10 * 60, tex, NOW);
+  assert.equal(c.message, "Steve isn't scheduling visits over the holidays.");
+  assert.ok(c.alternatives.length && c.alternatives.every((a) => a.date < "2027-04-12" || a.date > "2027-04-16"));
+  assert.equal(evaluate(s, "2027-04-19", 10 * 60, tex, NOW).status, "open");
+});
+
+test("a weekly stop he'd like to make pulls nearby visits to that day without blocking anything", () => {
+  const s = sched2();
+  const tyler = findPlace("Tyler, TX");
+  // The coffee itself blocks nothing.
+  assert.equal(evaluate(s, "2027-04-21", 8 * 60, findPlace("Texarkana, TX"), NOW).status, "open");
+  const picks = suggestedDays(s, "2027-04-02", "2027-04-30", tyler, NOW);
+  // The free Wednesdays come up, after the coffee; the Wednesday he's off doesn't.
+  for (const date of ["2027-04-21", "2027-04-28"]) {
+    const p = picks.find((x) => x.date === date);
+    assert.ok(p, `${date} is suggested`);
+    assert.ok(p.time >= "09:00", "after the coffee");
+  }
+  assert.ok(!picks.some((p) => p.date === "2027-04-14"), "not on a day off");
+  // Without the coffee, a Tyler visit on those Wednesdays is a plain round trip and loses its pull.
+  const plain = build({ from: "2027-04-01", to: "2027-04-30", events: [], settings: {}, overrides: {}, requests: [], config: mergeConfig({ ...baseConfig, anchors: [] }) });
+  assert.ok(!suggestedDays(plain, "2027-04-02", "2027-04-30", tyler, NOW).every((p) => new Date(`${p.date}T12:00:00Z`).getUTCDay() === 3));
 });

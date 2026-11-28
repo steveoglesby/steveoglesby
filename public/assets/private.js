@@ -212,6 +212,7 @@
     const after = lab("Block this many minutes after it", Object.assign(el("input"), { type: "number", min: 0, max: 240, step: 5, value: s.block_after || "" }));
     const pstart = lab("Official start shown publicly", Object.assign(el("input"), { type: "time", value: s.public_start || "" }));
     const pend = lab("Official end shown publicly", Object.assign(el("input"), { type: "time", value: s.public_end || "" }));
+    const yieldAt = lab("A visit starting before this time can take its place", Object.assign(el("input"), { type: "time", value: s.yield_before || "" }));
     const plink = lab("Link for the public title (https://)", Object.assign(el("input"), { type: "url", value: s.public_link || "", maxLength: 300 }));
     const blocks = el("select");
     for (const [v, label] of [["", "As on Google Calendar"], ["1", "Blocks visits"], ["0", "Doesn't block visits"]]) {
@@ -254,6 +255,7 @@
           public_start: pstart.value,
           public_end: pend.value,
           public_link: plink.value,
+          yield_before: yieldAt.value,
         }),
       );
     });

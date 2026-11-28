@@ -36,6 +36,7 @@ CREATE TABLE series_settings (
   public_start TEXT,               -- "HH:MM": the official start shown publicly, when it isn't the calendar's
   public_end TEXT,                 -- "HH:MM": the official end shown publicly
   public_link TEXT,                -- https link the public title points to
+  yield_before TEXT,               -- "HH:MM": a visit starting before this can take its place (he'd skip it)
   updated_at INTEGER
 );
 

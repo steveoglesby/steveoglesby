@@ -24,6 +24,8 @@ The repository is public, so personal details stay out of it. The `config` table
   "venues": { "Venue name as it appears in calendar locations": "City, ST" },
   "calendarPlaces": { "church": "City, ST" },
   "holds": [{ "id": "wed-evening", "dow": 3, "from": "17:30", "to": "21:00", "place": "City, ST", "label": "Private label", "absorb": { "calendar": "church" } }],
+  "anchors": [{ "id": "coffee", "dow": 3, "from": "08:00", "to": "09:00", "place": "City, ST", "label": "Private label" }],
+  "offDays": [{ "from": "2026-12-21", "to": "2027-01-01", "note": "Steve isn't scheduling visits over the holidays." }],
   "trips": [{
     "id": "dallas", "label": "Dallas B&P", "anchor": { "dow": 2, "nth": 2 }, "match": "Dallas B&P",
     "event": { "title": "Dallas B&P", "start": "11:00", "end": "14:00", "publicStart": "11:30", "publicEnd": "13:00", "place": "City, ST", "visibility": "public", "assume": false },
@@ -31,10 +33,16 @@ The repository is public, so personal details stay out of it. The `config` table
     "venueChanges": false,
     "stay": { "place": "City, ST", "name": "Hotel" },
     "arrive": { "daysBefore": 2, "leave": "15:00" },
-    "options": { "alt": { "daysBefore": 2, "leave": "14:00", "label": "Shown on the private page" } }
+    "options": { "alt": { "daysBefore": 2, "leave": "14:00", "label": "Shown on the private page" } },
+    "skipMonths": [12]
   }]
 }
 ```
+
+- A hold can take `nth` (only that week of the month, 1 to 5), `skipMonths` (month numbers it doesn't apply in) and `yieldBefore` ("HH:MM": a visit starting before then can take its place, for a lunch he'd skip for a morning visit).
+- A trip's `skipMonths` turns it off in those months unless the private page turns a date back on.
+- `anchors` are stops he'd like to make on a weekday (a weekly coffee). They block nothing and never show publicly. They only make visits nearby, after the stop, rank higher among the best fits that day.
+- `offDays` close whole days to visits. A request for one gets the `note` (keep it free of where he'll be), and the public calendar adds nothing for them.
 
 Per-date switches are rows in `overrides`, set from the private page:
 
@@ -44,7 +52,7 @@ Per-date switches are rows in `overrides`, set from the private page:
 - `skip:<event id>` = `1` treats one calendar event as not happening.
 - `info:<event id>` = `{"speaker","topic","note"}` sets one date's speaker and topic (shown publicly when the event shows speakers) and a note only Steve sees.
 
-`series_settings` sets how each recurring event shows publicly (public with full details; "city", which shows only as Busy; or hidden), its public title and tag, whether it blocks visits, and its town when the location doesn't say. It can also give a public venue and address and a public note, block extra minutes before or after the event (the public still sees the event's own time), show an official start and end in place of the calendar's time, link the public title to an https page, and turn on speaker and topic, shown as "to be announced" until a date's `info:` is set.
+`series_settings` sets how each recurring event shows publicly (public with full details; "city", which shows only as Busy; or hidden), its public title and tag, whether it blocks visits, and its town when the location doesn't say. It can also give a public venue and address and a public note, block extra minutes before or after the event (the public still sees the event's own time), show an official start and end in place of the calendar's time, link the public title to an https page, let a visit that starts before a set time take the event's place (`yield_before`, for a lunch he'd skip), and turn on speaker and topic, shown as "to be announced" until a date's `info:` is set.
 
 A calendar item that can't fit around a trip, a trip drive or a blocking whole-day entry is flagged on the private page and left off the public calendar. A blocking whole-day entry with no town (a speaking tour) takes the whole day.
 

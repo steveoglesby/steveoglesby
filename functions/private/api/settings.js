@@ -37,11 +37,11 @@ export const onRequestPost = ({ request, env }) =>
     if (city && !findPlace(city)) throw new InputError(`I don't know "${city}". Use "City, ST".`);
     await env.DB.prepare(
       `INSERT INTO series_settings (series_id, visibility, public_title, public_note, label, tentative, show_desc, blocks, city,
-         public_location, block_before, block_after, speakers, public_start, public_end, public_link, updated_at)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)
+         public_location, block_before, block_after, speakers, public_start, public_end, public_link, yield_before, updated_at)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)
        ON CONFLICT (series_id) DO UPDATE SET visibility = ?2, public_title = ?3, public_note = ?4, label = ?5,
          tentative = ?6, show_desc = ?7, blocks = ?8, city = ?9, public_location = ?10, block_before = ?11,
-         block_after = ?12, speakers = ?13, public_start = ?14, public_end = ?15, public_link = ?16, updated_at = ?17`,
+         block_after = ?12, speakers = ?13, public_start = ?14, public_end = ?15, public_link = ?16, yield_before = ?17, updated_at = ?18`,
     )
       .bind(
         id,
@@ -60,6 +60,7 @@ export const onRequestPost = ({ request, env }) =>
         clockText(b.public_start, "The public start"),
         clockText(b.public_end, "The public end"),
         httpsLink(b.public_link),
+        clockText(b.yield_before, "The time a visit can take its place"),
         Date.now(),
       )
       .run();
