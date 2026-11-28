@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { build, evaluate } from "../lib/schedule.js";
 import { mergeConfig } from "../lib/config.js";
-import { publicCalendar, publicSlots } from "../lib/public.js";
+import { publicCalendar, publicSlots, checkSlot } from "../lib/public.js";
 import { privateAgenda } from "../lib/agenda.js";
 import { findPlace } from "../lib/places.js";
 import { leg, padFor } from "../lib/travel.js";
@@ -75,14 +75,23 @@ test("the Wednesday hold blocks the evening until opened", () => {
   assert.equal(evaluate(opened, "2027-04-21", 18 * 60, tex, NOW).status, "open");
 });
 
-test("a start that leaves too little drive time is tight, with an alert", () => {
-  const s = sched([ev("a", "2027-04-06", 9 * 60, 11 * 60, { city: "Texarkana, TX" })]);
-  const slots = publicSlots(s, "2027-04-06", findPlace("Tyler, TX"), NOW);
-  const noon = slots.find((x) => x.time === "11:30");
-  assert.equal(noon.status, "tight");
-  assert.match(noon.alert, /driving/);
-  const later = slots.find((x) => x.time === "14:30");
-  assert.equal(later.status, "open");
+test("a time that won't work says why, gives no details, and offers times that do", () => {
+  const s = sched([ev("a", "2027-04-06", 9 * 60, 11 * 60, { city: "Texarkana, TX", title: "Meeting at Jane's house" })]);
+  const tyler = findPlace("Tyler, TX");
+  const slots = publicSlots(s, "2027-04-06", tyler, NOW);
+  assert.equal(slots.find((x) => x.time === "11:30").status, "no");
+  assert.equal(slots.find((x) => x.time === "14:30").status, "open");
+  const c = checkSlot(s, "2027-04-06", 11 * 60 + 30, tyler, NOW);
+  assert.equal(c.status, "no");
+  assert.match(c.message, /can't reach Tyler, TX by 11:30 AM/);
+  assert.ok(!/Texarkana|Jane|meeting/i.test(c.message)); // nothing about where he is or why
+  assert.ok(c.alternatives.length >= 2);
+  assert.equal(c.alternatives[0].date, "2027-04-06"); // the same day first
+  assert.ok(c.alternatives.every((a) => checkSlot(s, a.date, Number(a.time.slice(0, 2)) * 60 + Number(a.time.slice(3)), tyler, NOW).status === "open"));
+  // A Sunday offers the nearest weekdays instead.
+  const sun = checkSlot(s, "2027-04-04", 10 * 60, tyler, NOW);
+  assert.match(sun.message, /doesn't take visits that day/);
+  assert.ok(sun.alternatives.length && sun.alternatives.every((a) => a.date !== "2027-04-04"));
 });
 
 test("trip lunches show publicly 11:30 to 1:00 with the venue; changing venues wait to be announced", () => {
@@ -108,7 +117,7 @@ test("he drives to the trip city two days ahead and sleeps there", () => {
   assert.equal(day.sleep.place, "Richardson, TX");
 });
 
-test("private meetings show only the town, hidden ones not at all", () => {
+test("meetings show only as Busy, hidden ones not at all", () => {
   const s = sched(
     [
       ev("m1", "2027-04-15", 18 * 60, 20 * 60, { title: "Meeting at Jane's house", location: "12 Elm St, Tyler, TX 75701" }),
@@ -117,11 +126,12 @@ test("private meetings show only the town, hidden ones not at all", () => {
   );
   const items = publicCalendar(s, "2027-04-01", "2027-04-30");
   const text = JSON.stringify(items);
-  assert.ok(!text.includes("Jane"));
-  assert.ok(!text.includes("Elm St"));
-  assert.ok(!text.includes("Dentist"));
-  const m = items.find((i) => i.date === "2027-04-15");
-  assert.equal(m.area || m.location, "Tyler, TX");
+  for (const word of ["Jane", "Elm St", "Tyler", "Dentist", "Texarkana", "New Boston"]) assert.ok(!text.includes(word), word);
+  const m = items.filter((i) => i.date === "2027-04-15");
+  assert.equal(m.length, 1);
+  assert.equal(m[0].title, "Busy");
+  assert.ok(m[0].busy && !m[0].area && !m[0].location);
+  assert.ok(!items.some((i) => i.date === "2027-04-16")); // hidden, and the drive is short
 });
 
 test("a night he picks adds the evening drive there and starts the next day from it", () => {
@@ -167,28 +177,28 @@ test("a weekly club meeting blocks extra time, shows its speaker, and stays off 
   assert.equal(mine.info.note, "Bring the sign-up sheets");
 });
 
-test("drives of an hour or more show as On the road with a number to call, and never say where", () => {
-  const roadConfig = mergeConfig({ ...config, road: { phone: "+15555550123", note: "Text or leave a voicemail." } });
-  const s = build({
-    from: "2027-04-01",
-    to: "2027-04-30",
-    events: [
-      ev("far", "2027-04-19", 18 * 60, 20 * 60, { city: "Tyler, TX", title: "Meeting at Jane's house" }),
-      ev("near", "2027-04-20", 18 * 60, 19 * 60, { city: "Texarkana, TX" }),
-      ev("lost", "2027-04-21", 18 * 60, 19 * 60, { title: "Somewhere new" }),
-    ],
-    settings: {},
-    overrides: {},
-    requests: [],
-    config: roadConfig,
-  });
-  const road = publicCalendar(s, "2027-04-19", "2027-04-21").filter((i) => i.road);
-  // Tyler and back; Texarkana is under an hour; an unknown place isn't guessed at.
-  assert.deepEqual(road.map((i) => i.date), ["2027-04-19", "2027-04-19"]);
-  assert.match(road[0].time, /PM to 6:00 PM$/);
-  assert.match(road[1].time, /^8:00 PM to /);
-  assert.equal(road[0].phoneText, "(555) 555-0123");
-  assert.ok(!JSON.stringify(road).includes("Tyler") && !JSON.stringify(road).includes("Jane"));
-  // Off unless a phone number is set.
-  assert.equal(publicCalendar(sched([ev("far", "2027-04-19", 18 * 60, 20 * 60, { city: "Tyler, TX" })]), "2027-04-19", "2027-04-19").filter((i) => i.road).length, 0);
+test("travel shows as Busy with the meeting, long drives on their own, and never where", () => {
+  const s = sched([
+    ev("far", "2027-04-19", 18 * 60, 20 * 60, { city: "Tyler, TX", title: "Meeting at Jane's house" }),
+    ev("near", "2027-04-20", 18 * 60, 19 * 60, { city: "Texarkana, TX" }),
+    ev("lost", "2027-04-22", 18 * 60, 19 * 60, { title: "Somewhere new" }),
+  ]);
+  const busy = publicCalendar(s, "2027-04-19", "2027-04-22").filter((i) => i.busy);
+  const on = (d) => busy.filter((i) => i.date === d);
+  // Tyler: the drive there, the meeting and the drive home read as one stretch.
+  assert.equal(on("2027-04-19").length, 1);
+  assert.match(on("2027-04-19")[0].time, /^[1-5]:\d\d PM to (9|10|11):\d\d PM$/);
+  // Texarkana: the short drive joins the meeting. An unknown place isn't guessed at.
+  assert.match(on("2027-04-20")[0].time, /PM to 7:\d\d PM$/);
+  assert.equal(on("2027-04-22")[0].time, "6:00 PM to 7:00 PM");
+  const text = JSON.stringify(busy);
+  assert.ok(!/Tyler|Jane|Texarkana|Somewhere|On the road/.test(text));
+
+  // A drive to a trip lunch shows as Busy, the lunch itself in full, nothing in between.
+  const trip = publicCalendar(sched(), "2027-04-11", "2027-04-13");
+  assert.ok(trip.some((i) => i.busy && i.date === "2027-04-11"));
+  const lunch = trip.find((i) => i.title === "Metro lunch");
+  assert.ok(lunch && lunch.public);
+  const tue = trip.filter((i) => i.busy && i.date === "2027-04-13");
+  assert.ok(tue.every((i) => !/^1[01]:\d\d AM/.test(i.time))); // the lunch window isn't marked Busy
 });

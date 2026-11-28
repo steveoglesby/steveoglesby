@@ -3,7 +3,7 @@
 Pages on steveoglesby.com:
 
 - `/calendar/` public calendar. Public events show full details; private meetings show only the town.
-- `/visit/` the "schedule a visit" form. Visitors pick a town, a day and a start time. Each visit holds two hours, and the drive to and from it (padded by at least 15 minutes) has to fit around what's already on the schedule. A start that is short on drive time is shown as tight with an alert, and the visitor must tick a box to send it anyway.
+- `/visit/` the "schedule a visit" form. Visitors pick a town, a day and a start time. Each visit holds two hours, and the drive to and from it (padded by at least 15 minutes) has to fit around what's already on the schedule. A start that won't work can't be sent. Tapping it says why in plain words that give nothing away about where Steve is, and offers the nearest times that do work, the same day first and then nearby days. A day with nothing open offers the nearest days that have something. The server checks again when a request is sent and answers the same way if the time has gone since.
 - `/private/` Steve's own view, behind Cloudflare Access: visit requests, the day-by-day route with leave-by times, what to bring to each meeting, B&P details per month, and entries that aren't on Google Calendar.
 
 ## How it fits together
@@ -23,7 +23,6 @@ The repository is public, so personal details stay out of it. The `config` table
   "home": "City, ST",
   "venues": { "Venue name as it appears in calendar locations": "City, ST" },
   "calendarPlaces": { "church": "City, ST" },
-  "road": { "phone": "+1XXXXXXXXXX", "note": "If I can't answer, please send a text or leave a voicemail.", "minMinutes": 60 },
   "holds": [{ "id": "wed-evening", "dow": 3, "from": "17:30", "to": "21:00", "place": "City, ST", "label": "Private label", "absorb": { "calendar": "church" } }],
   "trips": [{
     "id": "dallas", "label": "Dallas B&P", "anchor": { "dow": 2, "nth": 2 }, "match": "Dallas B&P",
@@ -45,11 +44,11 @@ Per-date switches are rows in `overrides`, set from the private page:
 - `skip:<event id>` = `1` treats one calendar event as not happening.
 - `info:<event id>` = `{"speaker","topic","note"}` sets one date's speaker and topic (shown publicly when the event shows speakers) and a note only Steve sees.
 
-`series_settings` sets how each recurring event shows publicly (public, town only, hidden), its public title and tag, whether it blocks visits, and its town when the location doesn't say. It can also give a public venue and address and a public note, block extra minutes before or after the event (the public still sees the event's own time), show an official start and end in place of the calendar's time, link the public title to an https page, and turn on speaker and topic, shown as "to be announced" until a date's `info:` is set.
+`series_settings` sets how each recurring event shows publicly (public with full details; "city", which shows only as Busy; or hidden), its public title and tag, whether it blocks visits, and its town when the location doesn't say. It can also give a public venue and address and a public note, block extra minutes before or after the event (the public still sees the event's own time), show an official start and end in place of the calendar's time, link the public title to an https page, and turn on speaker and topic, shown as "to be announced" until a date's `info:` is set.
 
 A calendar item that can't fit around a trip, a trip drive or a blocking whole-day entry is flagged on the private page and left off the public calendar. A blocking whole-day entry with no town (a speaking tour) takes the whole day.
 
-With `road` set, every drive of `minMinutes` or more shows publicly as "On the road" with its time (or "Part of the day" when the drive's time isn't planned) and a number to call. It never says where he's going, and drives to places that aren't known aren't shown.
+The public calendar shows public events in full. Everything else that blocks his time (appointments, confirmed visits, whole-day trips and the drives around them) shows only as "Busy" with a time, merged into one stretch where they run together. Drives of an hour or more show as Busy on their own; shorter ones show only alongside the appointment they lead to. Hidden entries don't show, and nothing says how far anything is from home.
 
 ## Keeping the calendar copy current
 

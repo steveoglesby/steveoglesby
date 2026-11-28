@@ -54,22 +54,12 @@
       } else h.textContent = it.title;
       body.appendChild(h);
       const meta = el("div", "meta");
-      if (it.road) {
-        row.classList.add("road");
-        const b = el("div");
-        b.appendChild(el("h3", null, it.title));
-        b.appendChild(el("div", "meta", it.time || "Part of the day"));
-        const call = el("div", "meta");
-        if (it.phone && /^\+\d{8,15}$/.test(it.phone)) {
-          call.appendChild(document.createTextNode("Feel free to call "));
-          const a = el("a", null, it.phoneText || it.phone);
-          a.href = `tel:${it.phone}`;
-          call.appendChild(a);
-          call.appendChild(document.createTextNode("."));
-        }
-        if (it.note) call.appendChild(document.createTextNode(` ${it.note}`));
-        b.appendChild(call);
-        row.appendChild(b);
+      if (it.busy) {
+        // His appointments and travel: the time only, nothing more.
+        row.classList.add("busy");
+        meta.appendChild(el("span", null, it.allDay ? "All day" : it.time));
+        body.appendChild(meta);
+        row.appendChild(body);
         box.appendChild(row);
         continue;
       }
@@ -87,7 +77,6 @@
       if (it.note) body.appendChild(el("div", "meta", it.note));
       const tags = el("div");
       if (it.label) tags.appendChild(el("span", "tag ok", it.label));
-      if (it.drive) tags.appendChild(el("span", "tag dim", it.drive));
       if (tags.childNodes.length) body.appendChild(tags);
       row.appendChild(body);
       box.appendChild(row);

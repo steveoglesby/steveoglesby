@@ -106,7 +106,7 @@
       ["Notes", r.notes],
     ];
     for (const [k, v] of lines) if (v) card.appendChild(el("p", "desc", `${k}: ${v}`));
-    if (!r.travel_ok && r.travel_note) card.appendChild(el("p", "notice", `They were told: ${r.travel_note}`));
+    if (!r.travel_ok && r.travel_note) card.appendChild(el("p", "notice", `They were told: ${r.travel_note}`)); // older requests only
     const bar = el("div", "toolbar");
     if (pending) {
       bar.appendChild(btn("Confirm", () => act(() => post(`/private/api/requests/${r.id}`, { status: "confirmed" }))));
@@ -182,7 +182,7 @@
   }
 
   // ---- Day by day ----
-  const VIS = { public: "Public: full details", city: "Public: town only", hidden: "Not on the public calendar" };
+  const VIS = { public: "Public: full details", city: "Public: Busy, no details", hidden: "Not on the public calendar" };
 
   function settingsPanel(item) {
     const s = (data.settings && data.settings[item.series]) || {};
@@ -190,7 +190,7 @@
     d.appendChild(el("summary", null, "Public view and blocking (every date of this event)"));
     const f = el("form");
     const vis = el("select");
-    for (const [v, label] of [["", "Calendar default"], ["public", "Full details"], ["city", "Town only"], ["hidden", "Hidden"]]) {
+    for (const [v, label] of [["", "Calendar default"], ["public", "Full details"], ["city", "Busy, no details"], ["hidden", "Hidden"]]) {
       const o = el("option", null, label);
       o.value = v;
       if ((s.visibility || "") === v) o.selected = true;
@@ -203,7 +203,7 @@
       return input;
     };
     lab("On the public calendar", vis);
-    const title = lab("Public title", Object.assign(el("input"), { value: s.public_title || "", maxLength: 120, placeholder: "Private meeting" }));
+    const title = lab("Public title (full details only)", Object.assign(el("input"), { value: s.public_title || "", maxLength: 120 }));
     const tag = lab("Public tag", Object.assign(el("input"), { value: s.label || "", maxLength: 60 }));
     const city = lab('Town, if the location doesn\'t say ("City, ST")', Object.assign(el("input"), { value: s.city || "", maxLength: 80 }));
     const where = lab("Public venue and address", Object.assign(el("input"), { value: s.public_location || "", maxLength: 200, placeholder: item.location || "" }));
@@ -408,7 +408,7 @@
     if (item.kind === "request") tags.appendChild(el("span", "tag ok", "Confirmed visit"));
     if (item.kind !== "hold") {
       const pub = VIS[item.visibility] || VIS.hidden;
-      tags.appendChild(el("span", "tag dim", item.visibility === "city" && item.publicTitle ? `${pub} as "${item.publicTitle}"` : pub));
+      tags.appendChild(el("span", "tag dim", pub));
     }
     if (item.publicTime) tags.appendChild(el("span", "tag dim", `Shown ${item.publicTime}`));
     if (item.label) tags.appendChild(el("span", "tag ok", item.label));

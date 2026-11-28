@@ -47,15 +47,16 @@
         <div class="days" id="days" role="group" aria-label="Pick a day"></div>
         <div class="legend">
           <span><i style="background:var(--ok)"></i>Open times</span>
-          <span><i style="background:var(--warn)"></i>Tight on drive time</span>
+          <span><i style="background:var(--line)"></i>Won't work (tap to see why)</span>
         </div>
         <div id="slots-box" hidden>
           <h2 id="slots-title"></h2>
           <div class="slots" id="slots" role="group" aria-label="Pick a start time"></div>
         </div>
-        <div id="tight" class="notice" hidden>
-          <p id="tight-text"></p>
-          <label class="check"><input type="checkbox" id="accept-tight"> I understand Steve may not make it in time. Send the request anyway.</label>
+        <div id="nope" class="notice" role="status" hidden>
+          <p id="nope-text"></p>
+          <p class="small" id="nope-lead" hidden>These times work instead:</p>
+          <div class="alts" id="nope-alts"></div>
         </div>
       </section>
 

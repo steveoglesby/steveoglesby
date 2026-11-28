@@ -51,14 +51,11 @@ export const onRequestPost = ({ request, env }) =>
     if (!isDate(date) || minutes == null) throw new InputError("Please pick a date and time.");
 
     const place = findPlace(`${cityName}, ${state}`);
-    const { sched } = await loadSchedule(env.DB, date, addDays(date, 1));
+    const { sched } = await loadSchedule(env.DB, addDays(date, -14), addDays(date, 15));
     const check = checkSlot(sched, date, minutes, place);
-    if (check.status === "past") throw new InputError("That time is too soon. Please pick a time at least two days out.");
-    if (check.status !== "open" && check.status !== "tight") {
-      return json({ error: "That time is no longer open. Please pick another." }, { status: 409 });
-    }
-    if (check.status === "tight" && body.accept_tight !== true) {
-      return json({ error: "Please confirm you've read the travel note.", alert: check.alert }, { status: 409 });
+    if (check.status !== "open") {
+      // Taken since they looked, or never workable: say why and offer times that do work.
+      return json({ error: check.message, alternatives: check.alternatives }, { status: 409 });
     }
 
     // A few requests per visitor per day.
@@ -80,12 +77,12 @@ export const onRequestPost = ({ request, env }) =>
       ).bind(
         id, now, start, end, name, email, phone, organization, meetingType, attendance, venue, address,
         place ? place.name.split(", ")[0] : cityName, state, place ? place.lat : null, place ? place.lon : null,
-        topic, notes, needs, check.status === "tight" ? 0 : 1, check.alert, ipHash,
+        topic, notes, needs, 1, null, ipHash,
       ),
       env.DB.prepare(
         "INSERT INTO rate (ip_hash, day, count) VALUES (?1, ?2, 1) ON CONFLICT (ip_hash, day) DO UPDATE SET count = count + 1",
       ).bind(ipHash, day),
       env.DB.prepare("DELETE FROM rate WHERE day < ?1").bind(addDays(day, -7)),
     ]);
-    return json({ ok: true, id, tight: check.status === "tight" });
+    return json({ ok: true, id });
   });

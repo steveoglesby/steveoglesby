@@ -1,4 +1,5 @@
 // Schedule-a-visit form. Times come from /api/slots, which checks Steve's drive.
+// A time that won't work says why and offers the nearest times that do.
 (function () {
   const $ = (id) => document.getElementById(id);
   const form = $("visit");
@@ -8,7 +9,7 @@
   const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   let places = null;
-  let picked = { date: null, time: null, status: null, alert: null };
+  let picked = { date: null, time: null };
   let lastQuery = "";
 
   function el(tag, cls, text) {
@@ -109,13 +110,49 @@
     return c ? `${c}, ${state.value}` : "";
   }
 
+  function clearNope() {
+    $("nope").hidden = true;
+    $("nope-text").textContent = "";
+    $("nope-alts").textContent = "";
+    $("nope-lead").hidden = true;
+  }
+
+  // Why a time won't work, and buttons for the nearest times that do.
+  function showNope(message, alts) {
+    $("nope-text").textContent = message || "That time won't work.";
+    const box = $("nope-alts");
+    box.textContent = "";
+    for (const a of alts || []) {
+      const b = el("button", null, a.date === picked.date ? `${a.label} the same day` : `${longDate(a.date)} at ${a.label}`);
+      b.type = "button";
+      b.addEventListener("click", () => goTo(a));
+      box.appendChild(b);
+    }
+    $("nope-lead").hidden = !(alts && alts.length);
+    if (!(alts && alts.length)) $("nope-text").textContent += " Nothing nearby works for that town, so please try other dates or email Steve.";
+    $("nope").hidden = false;
+  }
+
+  async function goTo(a) {
+    if (a.date !== picked.date) {
+      const btn = document.querySelector(`.daybtn[data-date="${a.date}"]`);
+      await pickDay(a.date, btn);
+    }
+    const slot = [...document.querySelectorAll(".slot")].find((b) => b.dataset.time === a.time);
+    if (slot) {
+      slot.click();
+      slot.scrollIntoView({ behavior: "smooth", block: "center" });
+      slot.focus({ preventScroll: true });
+    }
+  }
+
   async function refreshDays() {
     const q = where();
     if (!q || q === lastQuery) return;
     lastQuery = q;
     picked = { date: null, time: null };
     $("slots-box").hidden = true;
-    $("tight").hidden = true;
+    clearNope();
     $("who").hidden = true;
     const from = addDays(localToday(), 2);
     const to = addDays(from, 41);
@@ -144,12 +181,11 @@
       b.dataset.date = d.date;
       b.setAttribute("aria-pressed", "false");
       b.appendChild(document.createTextNode(day === 1 || d === data.days[0] ? `${MONTHS[m - 1]} ${day}` : String(day)));
-      const sub = el("small", null, d.open ? `${d.open} open` : d.tight ? "tight" : "full");
-      b.appendChild(sub);
-      b.setAttribute("aria-label", `${longDate(d.date)}: ${d.open ? `${d.open} open times` : d.tight ? "only tight times" : "no open times"}`);
+      b.appendChild(el("small", null, d.open ? `${d.open} open` : d.closed ? "closed" : "full"));
+      b.setAttribute("aria-label", `${longDate(d.date)}: ${d.open ? `${d.open} open times` : d.closed ? "not available" : "no open times, tap for nearby days"}`);
       if (d.open) b.classList.add("open");
-      else if (d.tight) b.classList.add("tightonly");
-      else b.disabled = true;
+      else if (d.closed) b.disabled = true;
+      else b.classList.add("full");
       b.addEventListener("click", () => pickDay(d.date, b));
       days.appendChild(b);
     }
@@ -158,41 +194,55 @@
   async function pickDay(date, btn) {
     document.querySelectorAll(".daybtn").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
     picked = { date, time: null };
-    $("tight").hidden = true;
+    clearNope();
     $("who").hidden = true;
     const box = $("slots");
     box.textContent = "";
     $("slots-box").hidden = false;
     $("slots-title").textContent = longDate(date);
-    const r = await fetch(`/api/slots?date=${date}&city=${encodeURIComponent(where())}`);
-    const data = await r.json();
+    let data;
+    try {
+      const r = await fetch(`/api/slots?date=${date}&city=${encodeURIComponent(where())}`);
+      data = await r.json();
+      if (!r.ok) throw new Error(data.error || "error");
+    } catch {
+      showNope("The times for that day couldn't load just now. Please try again in a minute.", []);
+      return;
+    }
     for (const s of data.slots) {
-      const b = el("button", `slot ${s.status}`, s.label);
+      const b = el("button", `slot ${s.status === "open" ? "open" : "no"}`, s.label);
       b.type = "button";
+      b.dataset.time = s.time;
       b.setAttribute("aria-pressed", "false");
-      if (s.status !== "open" && s.status !== "tight") {
-        b.disabled = true;
-        b.setAttribute("aria-label", `${s.label}, unavailable`);
-      } else if (s.status === "tight") {
-        b.setAttribute("aria-label", `${s.label}, tight on drive time`);
-      }
+      if (s.status !== "open") b.setAttribute("aria-label", `${s.label}, won't work, tap to see why`);
       b.addEventListener("click", () => pickTime(s, b));
       box.appendChild(b);
     }
+    if (!data.slots.some((s) => s.status === "open")) {
+      showNope(`No start time works on ${longDate(date)} for a visit in ${where()}.`, data.alternatives);
+    }
   }
 
-  function pickTime(s, btn) {
+  async function pickTime(s, btn) {
     document.querySelectorAll(".slot").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
-    picked.time = s.time;
-    picked.status = s.status;
-    $("accept-tight").checked = false;
-    if (s.status === "tight") {
-      $("tight-text").textContent = s.alert;
-      $("tight").hidden = false;
-    } else {
-      $("tight").hidden = true;
+    clearNope();
+    if (s.status === "open") {
+      picked.time = s.time;
+      $("who").hidden = false;
+      return;
     }
-    $("who").hidden = false;
+    picked.time = null;
+    $("who").hidden = true;
+    $("nope-text").textContent = "Checking…";
+    $("nope").hidden = false;
+    try {
+      const r = await fetch(`/api/slots?date=${picked.date}&time=${s.time}&city=${encodeURIComponent(where())}`);
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.error || "error");
+      showNope(data.message, data.alternatives);
+    } catch {
+      showNope(`${s.label} won't work that day.`, []);
+    }
   }
 
   form.addEventListener("submit", async (e) => {
@@ -200,21 +250,25 @@
     const err = $("error");
     err.textContent = "";
     if (!picked.date || !picked.time) return (err.textContent = "Please pick a day and a start time.");
-    if (picked.status === "tight" && !$("accept-tight").checked) return (err.textContent = "Please read the drive-time note above and tick the box, or pick another time.");
     const f = new FormData(form);
     const body = Object.fromEntries(["name", "email", "phone", "organization", "meeting_type", "attendance", "venue", "address", "topic", "needs", "notes", "website"].map((k) => [k, f.get(k) || ""]));
-    Object.assign(body, { city: city.value.trim(), state: state.value, date: picked.date, time: picked.time, accept_tight: picked.status === "tight" && $("accept-tight").checked });
+    Object.assign(body, { city: city.value.trim(), state: state.value, date: picked.date, time: picked.time });
     const send = $("send");
     send.disabled = true;
     try {
       const r = await fetch("/api/requests", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const data = await r.json();
       if (!r.ok) {
-        err.textContent = data.error || "That didn't go through. Please try again.";
         if (r.status === 409) {
-          lastQuery = "";
-          refreshDays();
+          // The time was taken since they looked: say why and offer what works now.
+          err.textContent = "That time no longer works. Please pick one of the times above.";
+          $("who").hidden = true;
+          picked.time = null;
+          showNope(data.error, data.alternatives);
+          $("nope").scrollIntoView({ behavior: "smooth", block: "center" });
+          return;
         }
+        err.textContent = data.error || "That didn't go through. Please try again.";
         return;
       }
       form.hidden = true;
@@ -222,7 +276,7 @@
       done.textContent = "";
       done.appendChild(el("h3", null, "Request sent"));
       const slotLabel = document.querySelector('.slot[aria-pressed="true"]');
-      done.appendChild(el("p", null, `Thank you. Steve will look at ${longDate(picked.date)}${slotLabel ? ` at ${slotLabel.textContent.replace(" !", "")}` : ""} and reply by email. The time isn't held as confirmed until he does.`));
+      done.appendChild(el("p", null, `Thank you. Steve will look at ${longDate(picked.date)}${slotLabel ? ` at ${slotLabel.textContent}` : ""} and reply by email. The time isn't held as confirmed until he does.`));
       done.hidden = false;
       done.scrollIntoView({ behavior: "smooth", block: "start" });
     } catch {
