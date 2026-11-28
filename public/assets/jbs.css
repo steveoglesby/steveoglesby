@@ -144,3 +144,7 @@ textarea { min-height: 90px; resize: vertical; }
 .inline input, .inline select { padding: 6px 10px; font-size: 15px; }
 .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .desc { white-space: pre-wrap; font-size: 15px; color: var(--muted); margin-top: 6px; }
+
+/* Drives shown as "On the road" */
+.event.road h3 { color: var(--muted); font-weight: 500; }
+.event.road .meta a { color: inherit; }

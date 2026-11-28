@@ -166,3 +166,29 @@ test("a weekly club meeting blocks extra time, shows its speaker, and stays off 
   assert.equal(mine.time, "4:30 PM to 8:00 PM");
   assert.equal(mine.info.note, "Bring the sign-up sheets");
 });
+
+test("drives of an hour or more show as On the road with a number to call, and never say where", () => {
+  const roadConfig = mergeConfig({ ...config, road: { phone: "+15555550123", note: "Text or leave a voicemail." } });
+  const s = build({
+    from: "2027-04-01",
+    to: "2027-04-30",
+    events: [
+      ev("far", "2027-04-19", 18 * 60, 20 * 60, { city: "Tyler, TX", title: "Meeting at Jane's house" }),
+      ev("near", "2027-04-20", 18 * 60, 19 * 60, { city: "Texarkana, TX" }),
+      ev("lost", "2027-04-21", 18 * 60, 19 * 60, { title: "Somewhere new" }),
+    ],
+    settings: {},
+    overrides: {},
+    requests: [],
+    config: roadConfig,
+  });
+  const road = publicCalendar(s, "2027-04-19", "2027-04-21").filter((i) => i.road);
+  // Tyler and back; Texarkana is under an hour; an unknown place isn't guessed at.
+  assert.deepEqual(road.map((i) => i.date), ["2027-04-19", "2027-04-19"]);
+  assert.match(road[0].time, /PM to 6:00 PM$/);
+  assert.match(road[1].time, /^8:00 PM to /);
+  assert.equal(road[0].phoneText, "(555) 555-0123");
+  assert.ok(!JSON.stringify(road).includes("Tyler") && !JSON.stringify(road).includes("Jane"));
+  // Off unless a phone number is set.
+  assert.equal(publicCalendar(sched([ev("far", "2027-04-19", 18 * 60, 20 * 60, { city: "Tyler, TX" })]), "2027-04-19", "2027-04-19").filter((i) => i.road).length, 0);
+});
