@@ -1,5 +1,6 @@
 // POST /private/api/override {key, value} — per-date switches; value null clears it.
-// Keys: hold:<id>:<date>, trip:<id>:<date>, details:<trip>:<date>, stay:<date>, skip:<event id>.
+// Keys: hold:<id>:<date>, trip:<id>:<date>, details:<trip>:<date>, stay:<date>, skip:<event id>,
+// info:<event id> (speaker, topic and a private note for one date of an event).
 import { handle, json, readJson, InputError } from "../../../lib/respond.js";
 import { loadConfig } from "../../../lib/db.js";
 import { findPlace } from "../../../lib/places.js";
@@ -39,6 +40,13 @@ function check(key, value, config) {
     if (!p) throw new InputError(`I don't know "${place}". Use "City, ST".`);
     const name = typeof v.name === "string" ? v.name.replace(/\s+/g, " ").trim().slice(0, 120) : "";
     return JSON.stringify({ place: p.name, name });
+  }
+  if (/^info:[\w@.:-]{1,200}$/.test(key)) {
+    if (value === null) return null;
+    const v = typeof value === "object" ? value : {};
+    const clean = (s, n) => (typeof s === "string" ? s.replace(/\s+/g, " ").trim().slice(0, n) : "");
+    const out = { speaker: clean(v.speaker, 120), topic: clean(v.topic, 200), note: clean(v.note, 500) };
+    return out.speaker || out.topic || out.note ? JSON.stringify(out) : null;
   }
   if (/^skip:[\w@.:-]{1,200}$/.test(key)) {
     if (value !== null && value !== "1") throw new InputError("Skip is 1 or nothing.");

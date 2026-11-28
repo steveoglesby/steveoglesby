@@ -135,3 +135,33 @@ test("a night he picks adds the evening drive there and starts the next day from
   assert.equal(thu.sleep.place, "Midland, TX");
   assert.equal(fri.wake.place, "Midland, TX");
 });
+
+test("a weekly club meeting blocks extra time, shows its speaker, and stays off weeks he can't be there", () => {
+  const club = (date) => ev(`club_${date}`, date, 17 * 60, 20 * 60, { series_id: "club", calendar: "bcp", title: "Sample Club", location: "Sample BBQ", city: "Nash, TX" });
+  const tour = { ...ev("tour", "2027-04-26", 0, 0, { calendar: "site", title: "Speaking tour" }), all_day: 1, end_at: localToUtc("2027-05-01", 0) };
+  const s = sched(
+    [club("2027-04-01"), club("2027-04-08"), club("2027-04-15"), club("2027-04-22"), club("2027-04-29"), tour],
+    {
+      "info:club_2027-04-01": JSON.stringify({ speaker: "Pat Sample", topic: "Local races", note: "Bring the sign-up sheets" }),
+      "skip:club_2027-04-22": "1",
+    },
+    {
+      club: { series_id: "club", visibility: "public", public_location: "Sample BBQ, 1 Main St, Nash, TX", public_note: "Time to connect before the meeting.", block_before: 30, speakers: 1 },
+      tour: { series_id: "tour", visibility: "hidden", blocks: 1 },
+    },
+  );
+  const items = publicCalendar(s, "2027-04-01", "2027-04-30").filter((i) => i.title === "Sample Club");
+  assert.deepEqual(items.map((i) => i.date), ["2027-04-01", "2027-04-15"]); // not the West trip, the skipped week or the tour
+  const first = items[0];
+  assert.equal(first.time, "5:00 PM to 8:00 PM");
+  assert.equal(first.location, "Sample BBQ, 1 Main St, Nash, TX");
+  assert.equal(first.speaker, "Pat Sample");
+  assert.equal(first.topic, "Local races");
+  assert.equal(first.note, "Time to connect before the meeting.");
+  assert.ok(items[1].speakers && !items[1].speaker); // shown as "to be announced"
+  assert.ok(!JSON.stringify(items).includes("sign-up")); // the note is his alone
+  const [day] = privateAgenda(s, "2027-04-01", "2027-04-01");
+  const mine = day.items.find((i) => i.title === "Sample Club");
+  assert.equal(mine.time, "4:30 PM to 8:00 PM");
+  assert.equal(mine.info.note, "Bring the sign-up sheets");
+});

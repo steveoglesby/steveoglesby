@@ -206,6 +206,10 @@
     const title = lab("Public title", Object.assign(el("input"), { value: s.public_title || "", maxLength: 120, placeholder: "Private meeting" }));
     const tag = lab("Public tag", Object.assign(el("input"), { value: s.label || "", maxLength: 60 }));
     const city = lab('Town, if the location doesn\'t say ("City, ST")', Object.assign(el("input"), { value: s.city || "", maxLength: 80 }));
+    const where = lab("Public venue and address", Object.assign(el("input"), { value: s.public_location || "", maxLength: 200, placeholder: item.location || "" }));
+    const note = lab("Public note", Object.assign(el("textarea"), { value: s.public_note || "", maxLength: 500, rows: 2 }));
+    const before = lab("Block this many minutes before it", Object.assign(el("input"), { type: "number", min: 0, max: 240, step: 5, value: s.block_before || "" }));
+    const after = lab("Block this many minutes after it", Object.assign(el("input"), { type: "number", min: 0, max: 240, step: 5, value: s.block_after || "" }));
     const blocks = el("select");
     for (const [v, label] of [["", "As on Google Calendar"], ["1", "Blocks visits"], ["0", "Doesn't block visits"]]) {
       const o = el("option", null, label);
@@ -219,6 +223,11 @@
     tl.appendChild(tent);
     tl.appendChild(document.createTextNode(" Time still to be confirmed"));
     f.appendChild(tl);
+    const spk = Object.assign(el("input"), { type: "checkbox", checked: !!s.speakers });
+    const sl = el("label", "check");
+    sl.appendChild(spk);
+    sl.appendChild(document.createTextNode(' Show speaker and topic ("to be announced" until set)'));
+    f.appendChild(sl);
     const sv = el("button", "mini", "Save");
     sv.type = "submit";
     f.appendChild(sv);
@@ -229,14 +238,50 @@
           series_id: item.series,
           visibility: vis.value || null,
           public_title: title.value,
-          public_note: s.public_note || "",
+          public_note: note.value,
           label: tag.value,
           tentative: tent.checked,
           show_desc: !!s.show_desc,
           blocks: blocks.value === "" ? null : blocks.value === "1",
           city: city.value,
+          public_location: where.value,
+          block_before: before.value,
+          block_after: after.value,
+          speakers: spk.checked,
         }),
       );
+    });
+    d.appendChild(f);
+    return d;
+  }
+
+  // Speaker and topic for this one date, plus a note only he sees.
+  function infoPanel(item) {
+    const i = item.info || {};
+    const d = el("details");
+    const bits = [];
+    if (item.speakers) bits.push(i.speaker ? `Speaker: ${i.speaker}` : "Speaker to be announced");
+    if (item.speakers && i.topic) bits.push(`Topic: ${i.topic}`);
+    if (i.note) bits.push(i.note);
+    d.appendChild(el("summary", null, bits.length ? bits.join(" · ") : "Speaker, topic and your note for this date"));
+    const f = el("form");
+    const lab = (text, input) => {
+      const l = el("label", null, text);
+      l.appendChild(input);
+      f.appendChild(l);
+      return input;
+    };
+    const speaker = lab("Speaker", Object.assign(el("input"), { value: i.speaker || "", maxLength: 120 }));
+    const topic = lab("Topic", Object.assign(el("input"), { value: i.topic || "", maxLength: 200 }));
+    const note = lab("Your note (private)", Object.assign(el("textarea"), { value: i.note || "", maxLength: 500, rows: 2 }));
+    const sv = el("button", "mini", "Save");
+    sv.type = "submit";
+    f.appendChild(sv);
+    f.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const value = { speaker: speaker.value, topic: topic.value, note: note.value };
+      const empty = !value.speaker.trim() && !value.topic.trim() && !value.note.trim();
+      act(() => post("/private/api/override", { key: `info:${item.key}`, value: empty ? null : value }));
     });
     d.appendChild(f);
     return d;
@@ -396,6 +441,7 @@
       bar.appendChild(btn("Cancel visit", () => confirm("Cancel this visit on your schedule? It won't email them.") && act(() => post(`/private/api/requests/${item.request.id}`, { status: "cancelled" }))));
     }
     if (bar.childNodes.length) card.appendChild(bar);
+    if (item.kind === "event" && item.info && (item.speakers || item.info.note || item.visibility === "public")) card.appendChild(infoPanel(item));
     if ((item.kind === "event" || item.kind === "allday") && item.series && !item.trip && !item.editable) card.appendChild(settingsPanel(item));
     if (item.kind !== "hold") {
       const d = el("details");

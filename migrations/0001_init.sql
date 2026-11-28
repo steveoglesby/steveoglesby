@@ -29,11 +29,16 @@ CREATE TABLE series_settings (
   show_desc INTEGER,
   blocks INTEGER,                  -- 1 busy, 0 not busy, NULL = from the calendar
   city TEXT,                       -- "City, ST" when the location doesn't say
+  public_location TEXT,            -- venue and address shown publicly, in place of the calendar's location
+  block_before INTEGER,            -- minutes blocked before the event (the public time stays as is)
+  block_after INTEGER,             -- minutes blocked after it
+  speakers INTEGER,                -- 1: show speaker and topic (per date), "to be announced" until set
   updated_at INTEGER
 );
 
 -- Per-date switches: hold:<id>:<date> = open, trip:<id>:<date> = off|on|<option>,
--- details:<trip>:<date> = {"venue":{"name","address"},"speaker","topic"}, skip:<event id> = 1.
+-- details:<trip>:<date> = {"venue":{"name","address"},"speaker","topic"}, skip:<event id> = 1,
+-- stay:<date> = {"place","name"}, info:<event id> = {"speaker","topic","note"} (note is private).
 CREATE TABLE overrides (
   key TEXT PRIMARY KEY,
   value TEXT,

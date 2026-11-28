@@ -52,7 +52,7 @@
       if (it.public && it.location) meta.appendChild(el("span", null, it.location));
       else if (it.area) meta.appendChild(el("span", null, it.area));
       body.appendChild(meta);
-      if (it.public && it.recurring) {
+      if (it.public && (it.speakers ?? it.recurring)) {
         const who = [];
         if (it.speaker) who.push(`Speaker: ${it.speaker}`);
         if (it.topic) who.push(`Topic: ${it.topic}`);
