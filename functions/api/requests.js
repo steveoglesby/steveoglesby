@@ -38,7 +38,7 @@ export const onRequestPost = ({ request, env }) =>
     const meetingType = TYPES.includes(body.meeting_type) ? body.meeting_type : "Other";
     const attendance = text(body.attendance, 40, "expected attendance");
     const venue = text(body.venue, 200, "the venue");
-    const address = text(body.address, 200, "the address");
+    const address = text(body.address, 200, "the street address", true);
     const cityName = text(body.city, 60, "the city", true);
     const state = String(body.state || "").toUpperCase();
     if (!STATES.includes(state)) throw new InputError("Please pick the state.");

@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { build, evaluate } from "../lib/schedule.js";
 import { mergeConfig } from "../lib/config.js";
-import { publicCalendar, publicSlots, checkSlot } from "../lib/public.js";
+import { publicCalendar, publicSlots, checkSlot, suggestedDays } from "../lib/public.js";
 import { privateAgenda } from "../lib/agenda.js";
 import { findPlace } from "../lib/places.js";
 import { leg, padFor } from "../lib/travel.js";
@@ -90,7 +90,7 @@ test("a time that won't work says why, gives no details, and offers times that d
   assert.ok(c.alternatives.every((a) => checkSlot(s, a.date, Number(a.time.slice(0, 2)) * 60 + Number(a.time.slice(3)), tyler, NOW).status === "open"));
   // A Sunday offers the nearest weekdays instead.
   const sun = checkSlot(s, "2027-04-04", 10 * 60, tyler, NOW);
-  assert.match(sun.message, /doesn't take visits that day/);
+  assert.match(sun.message, /doesn't schedule visits on Sundays/);
   assert.ok(sun.alternatives.length && sun.alternatives.every((a) => a.date !== "2027-04-04"));
 });
 
@@ -201,4 +201,41 @@ test("travel shows as Busy with the meeting, long drives on their own, and never
   assert.ok(lunch && lunch.public);
   const tue = trip.filter((i) => i.busy && i.date === "2027-04-13");
   assert.ok(tue.every((i) => !/^1[01]:\d\d AM/.test(i.time))); // the lunch window isn't marked Busy
+});
+
+test("Saturdays take visits only on a trip or with an event out of town", () => {
+  const tex = findPlace("Texarkana, TX");
+  // At home: closed, and the reason says so without saying where he is.
+  const home = sched();
+  const r = evaluate(home, "2027-04-24", 10 * 60, tex, NOW);
+  assert.equal(r.status, "closed");
+  assert.match(checkSlot(home, "2027-04-24", 10 * 60, tex, NOW).message, /doesn't usually schedule visits on Saturdays/);
+  // Sleeping away Friday night opens Saturday.
+  const away = sched([], { "stay:2027-04-23": JSON.stringify({ place: "Tyler, TX", name: "Sample Inn" }) });
+  assert.notEqual(evaluate(away, "2027-04-24", 10 * 60, findPlace("Tyler, TX"), NOW).status, "closed");
+  // So does a public event out of town that day.
+  const withEvent = sched([ev("rally", "2027-04-24", 10 * 60, 12 * 60, { city: "Tyler, TX" })], {}, { rally: { visibility: "public" } });
+  const day = withEvent.days.get("2027-04-24");
+  assert.equal(day.closed, false, "a public event out of town opens the day");
+  // Sundays stay closed even on a trip.
+  const sun = sched([], { "stay:2027-04-17": JSON.stringify({ place: "Tyler, TX", name: "Sample Inn" }) });
+  assert.equal(evaluate(sun, "2027-04-18", 14 * 60, findPlace("Tyler, TX"), NOW).status, "closed");
+});
+
+test("suggested times favor days he's already nearby, soonest first among equals", () => {
+  const tyler = findPlace("Tyler, TX");
+  // A morning meeting in Tyler on Tuesday Apr 6 makes an afternoon visit there cheap.
+  const s = sched([ev("t", "2027-04-06", 9 * 60, 11 * 60, { city: "Tyler, TX" })]);
+  const picks = suggestedDays(s, "2027-04-02", "2027-04-30", tyler, NOW);
+  assert.ok(picks.length >= 1 && picks.length <= 4);
+  assert.equal(picks[0].date, "2027-04-06", "the day he's already in Tyler comes first");
+  // A plain round trip from home costs hours more, so it isn't offered as a best fit.
+  assert.ok(picks.length < 4);
+  assert.deepEqual(picks.map((p) => p.date), [...picks.map((p) => p.date)].sort(), "shown in date order");
+  for (const p of picks) {
+    const [h, m] = p.time.split(":").map(Number);
+    assert.equal(checkSlot(s, p.date, h * 60 + m, tyler, NOW).status, "open", `${p.date} ${p.time} works`);
+    assert.ok(![0, 6].includes(new Date(`${p.date}T12:00:00Z`).getUTCDay()), "never a weekend at home");
+    assert.ok(p.times && !/Tyler|Texarkana|meeting/i.test(p.times));
+  }
 });

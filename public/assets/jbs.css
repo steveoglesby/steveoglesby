@@ -108,6 +108,10 @@ textarea { min-height: 90px; resize: vertical; }
 .slot.open { border-color: rgba(95, 176, 122, 0.5); }
 .slot.no { opacity: 0.45; text-decoration: line-through; }
 .slot.no[aria-pressed="true"] { opacity: 0.8; }
+.best { border-left: 3px solid var(--ok); background: var(--ok-soft); padding: 10px 12px; border-radius: 4px; margin: 0 0 14px; }
+.best h3 { margin: 0 0 4px; }
+.best .small { margin: 0; }
+.alts button small { display: block; font-size: 13px; color: var(--muted); }
 .alts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .alts button { font: inherit; font-size: 15px; padding: 9px 12px; border-radius: 6px; border: 1px solid rgba(95, 176, 122, 0.6); background: var(--panel-2); color: var(--text); cursor: pointer; }
 .alts button:hover, .alts button:focus-visible { background: var(--accent-soft); border-color: var(--accent); }

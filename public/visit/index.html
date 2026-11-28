@@ -15,12 +15,14 @@
       <nav class="nav"><a href="/calendar/">Calendar</a><a href="/visit/" aria-current="page">Schedule a visit</a></nav>
     </header>
     <h1>Schedule a visit</h1>
-    <p class="lede">Visits run about two hours. Tell us where you'd meet, and the open times will leave room for Steve's drive.</p>
-    <p class="small">Steve confirms every request himself. Sundays are not available.</p>
+    <p class="lede">Visits run about two hours. Tell us where you'd meet, and you'll see the times that leave room for Steve's drive.</p>
+    <p class="small">Steve confirms every request himself. Sundays aren't available, and Saturdays only now and then.</p>
 
     <form id="visit" novalidate>
       <section class="panel">
         <h2>1. Where</h2>
+        <label for="address">Street address</label>
+        <input id="address" name="address" required maxlength="200" autocomplete="street-address" placeholder="e.g. 123 Main St">
         <div class="row3">
           <div class="suggest">
             <label for="city">City or town</label>
@@ -35,15 +37,18 @@
             </select>
           </div>
         </div>
-        <label for="venue">Meeting place</label>
+        <label for="venue">Meeting place <span class="faint">(optional)</span></label>
         <input id="venue" name="venue" placeholder="Church, library, restaurant, home…" maxlength="200">
-        <label for="address">Street address <span class="faint">(optional)</span></label>
-        <input id="address" name="address" maxlength="200">
         <p class="small" id="where-note"></p>
       </section>
 
       <section class="panel" id="when" hidden>
         <h2>2. When</h2>
+        <div id="best" class="best" hidden>
+          <h3>Best fits for Steve's schedule</h3>
+          <p class="small">These days fit around his other travel. Other open days are on the calendar below.</p>
+          <div class="alts" id="best-list"></div>
+        </div>
         <div class="days" id="days" role="group" aria-label="Pick a day"></div>
         <div class="legend">
           <span><i style="background:var(--ok)"></i>Open times</span>

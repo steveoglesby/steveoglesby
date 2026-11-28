@@ -6,7 +6,7 @@ import { range } from "../../lib/dates.js";
 import { isDate, addDays, parseHhmm } from "../../lib/time.js";
 import { findPlace } from "../../lib/places.js";
 import { loadSchedule } from "../../lib/db.js";
-import { publicSlots, publicDays, checkSlot, alternatives } from "../../lib/public.js";
+import { publicSlots, publicDays, checkSlot, alternatives, suggestedDays } from "../../lib/public.js";
 
 const NEAR = 14; // days either side searched for times that work
 
@@ -37,5 +37,12 @@ export const onRequestGet = ({ request, env }) =>
     }
     const { from, to } = range(url, { defaultDays: 42, maxDays: 62 });
     const { sched } = await loadSchedule(env.DB, from, to);
-    return json({ from, to, place: place ? place.name : null, known: !!place, days: publicDays(sched, from, to, place) });
+    return json({
+      from,
+      to,
+      place: place ? place.name : null,
+      known: !!place,
+      days: publicDays(sched, from, to, place),
+      suggested: suggestedDays(sched, from, to, place),
+    });
   });

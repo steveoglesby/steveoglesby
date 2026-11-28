@@ -1,5 +1,6 @@
 // Schedule-a-visit form. Times come from /api/slots, which checks Steve's drive.
-// A time that won't work says why and offers the nearest times that do.
+// A time that won't work says why and offers the nearest times that do,
+// and the days that fit his travel best are offered first.
 (function () {
   const $ = (id) => document.getElementById(id);
   const form = $("visit");
@@ -133,6 +134,21 @@
     $("nope").hidden = false;
   }
 
+  // The days that add the least driving for Steve, each with its open times.
+  function showBest(list) {
+    const box = $("best-list");
+    box.textContent = "";
+    for (const a of list || []) {
+      const b = el("button", null, longDate(a.date));
+      b.type = "button";
+      b.appendChild(el("small", null, a.times));
+      b.setAttribute("aria-label", `${longDate(a.date)}, open ${a.times}`);
+      b.addEventListener("click", () => goTo(a));
+      box.appendChild(b);
+    }
+    $("best").hidden = !(list && list.length);
+  }
+
   async function goTo(a) {
     if (a.date !== picked.date) {
       const btn = document.querySelector(`.daybtn[data-date="${a.date}"]`);
@@ -154,6 +170,7 @@
     $("slots-box").hidden = true;
     clearNope();
     $("who").hidden = true;
+    $("best").hidden = true;
     const from = addDays(localToday(), 2);
     const to = addDays(from, 41);
     const days = $("days");
@@ -172,6 +189,7 @@
     $("where-note").textContent = data.known
       ? `Times below allow for Steve's drive to ${data.place}.`
       : `We don't have ${q} on our map, so the times below assume up to two hours of driving. Steve will check the drive himself.`;
+    showBest(data.suggested);
     for (const d of DOW) days.appendChild(el("div", "head", d));
     for (let i = 0; i < dow(data.days[0].date); i++) days.appendChild(el("div"));
     for (const d of data.days) {
@@ -249,6 +267,11 @@
     e.preventDefault();
     const err = $("error");
     err.textContent = "";
+    if (!$("address").value.trim()) {
+      err.textContent = "Please add the street address where you'll meet.";
+      $("address").focus();
+      return;
+    }
     if (!picked.date || !picked.time) return (err.textContent = "Please pick a day and a start time.");
     const f = new FormData(form);
     const body = Object.fromEntries(["name", "email", "phone", "organization", "meeting_type", "attendance", "venue", "address", "topic", "needs", "notes", "website"].map((k) => [k, f.get(k) || ""]));
