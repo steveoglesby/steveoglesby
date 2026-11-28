@@ -1,6 +1,8 @@
 // POST /private/api/override {key, value} — per-date switches; value null clears it.
+// Keys: hold:<id>:<date>, trip:<id>:<date>, details:<trip>:<date>, stay:<date>, skip:<event id>.
 import { handle, json, readJson, InputError } from "../../../lib/respond.js";
 import { loadConfig } from "../../../lib/db.js";
+import { findPlace } from "../../../lib/places.js";
 
 const DATE = "\\d{4}-\\d{2}-\\d{2}";
 
@@ -28,6 +30,15 @@ function check(key, value, config) {
       topic: clean(v.topic, 200),
     };
     return JSON.stringify(out);
+  }
+  if (new RegExp(`^stay:${DATE}$`).test(key)) {
+    if (value === null) return null;
+    const v = typeof value === "object" ? value : {};
+    const place = typeof v.place === "string" ? v.place.replace(/\s+/g, " ").trim() : "";
+    const p = findPlace(place);
+    if (!p) throw new InputError(`I don't know "${place}". Use "City, ST".`);
+    const name = typeof v.name === "string" ? v.name.replace(/\s+/g, " ").trim().slice(0, 120) : "";
+    return JSON.stringify({ place: p.name, name });
   }
   if (/^skip:[\w@.:-]{1,200}$/.test(key)) {
     if (value !== null && value !== "1") throw new InputError("Skip is 1 or nothing.");

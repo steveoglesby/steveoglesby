@@ -408,6 +408,26 @@
     return card;
   }
 
+  // Where he sleeps that night, if not where the schedule assumes.
+  function stayPanel(day) {
+    const d = el("details");
+    d.appendChild(el("summary", null, "Change where you sleep tonight"));
+    const f = el("form", "inline");
+    const town = Object.assign(el("input"), { placeholder: 'Town ("City, ST")', maxLength: 80, value: day.sleep.place || "" });
+    town.setAttribute("aria-label", "Town");
+    const name = Object.assign(el("input"), { placeholder: "Hotel (optional)", maxLength: 120, value: day.sleep.name || "" });
+    name.setAttribute("aria-label", "Hotel");
+    const save = el("button", "mini", "Save");
+    save.type = "submit";
+    f.append(town, name, save, btn("Back to the usual plan", () => act(() => post("/private/api/override", { key: `stay:${day.date}`, value: null }))));
+    f.addEventListener("submit", (e) => {
+      e.preventDefault();
+      act(() => post("/private/api/override", { key: `stay:${day.date}`, value: { place: town.value, name: name.value } }));
+    });
+    d.appendChild(f);
+    return d;
+  }
+
   function renderAgenda() {
     const box = $("agenda");
     box.textContent = "";
@@ -421,6 +441,7 @@
       if (day.closed) where.push("No visits (Sunday)");
       h.appendChild(el("span", "small", where.join(" · ")));
       sec.appendChild(h);
+      sec.appendChild(stayPanel(day));
       if (!day.items.length) sec.appendChild(el("p", "small faint", "Nothing scheduled."));
       for (const item of day.items) sec.appendChild(itemCard({ ...item, date: day.date }));
       box.appendChild(sec);

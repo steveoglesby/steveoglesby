@@ -123,3 +123,15 @@ test("private meetings show only the town, hidden ones not at all", () => {
   const m = items.find((i) => i.date === "2027-04-15");
   assert.equal(m.area || m.location, "Tyler, TX");
 });
+
+test("a night he picks adds the evening drive there and starts the next day from it", () => {
+  const s = sched(
+    [ev("e1", "2027-04-15", 18 * 60, 20 * 60, { city: "Lubbock, TX" })],
+    { "stay:2027-04-15": JSON.stringify({ place: "Midland, TX", name: "Sample Inn" }) },
+  );
+  const [thu, fri] = privateAgenda(s, "2027-04-15", "2027-04-16");
+  const drive = thu.items.find((i) => i.kind === "travel");
+  assert.ok(drive && drive.leg.from === "Lubbock, TX" && drive.leg.to === "Midland, TX");
+  assert.equal(thu.sleep.place, "Midland, TX");
+  assert.equal(fri.wake.place, "Midland, TX");
+});
