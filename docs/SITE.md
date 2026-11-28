@@ -42,6 +42,7 @@ The repository is public, so personal details stay out of it. The `config` table
 - A hold can take `nth` (only that week of the month, 1 to 5), `skipMonths` (month numbers it doesn't apply in) and `yieldBefore` ("HH:MM": a visit starting before then can take its place, for a lunch he'd skip for a morning visit).
 - A trip's `skipMonths` turns it off in those months unless the private page turns a date back on.
 - `anchors` are stops he'd like to make on a weekday (a weekly coffee). They block nothing and never show publicly. They only make visits nearby, after the stop, rank higher among the best fits that day.
+- `lunch` (`{ "from": "11:30", "to": "13:30", "minutes": 30 }` by default) adds a half hour to any drive under way in that window, unless the drive ends there (he eats where he arrives). Drive times on the private page say when they include it, and it isn't counted as extra driving when ranking the best fits. `{ "minutes": 0 }` turns it off.
 - `offDays` close whole days to visits. A request for one gets the `note` (keep it free of where he'll be), and the public calendar adds nothing for them.
 
 Per-date switches are rows in `overrides`, set from the private page:

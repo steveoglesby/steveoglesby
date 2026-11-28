@@ -1,7 +1,7 @@
 // Synthetic data only. Nothing from Steve's real calendar belongs in this repo.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { build, evaluate } from "../lib/schedule.js";
+import { build, evaluate, slotsFor } from "../lib/schedule.js";
 import { mergeConfig } from "../lib/config.js";
 import { publicCalendar, publicSlots, checkSlot, suggestedDays } from "../lib/public.js";
 import { privateAgenda } from "../lib/agenda.js";
@@ -293,6 +293,27 @@ test("a calendar lunch he'd skip gives way to a morning visit, and blocks its dr
   // Without the setting it blocks the morning drive as before.
   const plain = sched([lunch], {}, { tt: { visibility: "city" } });
   assert.notEqual(evaluate(plain, "2027-04-27", 10 * 60, findPlace("Monroe, LA"), NOW).status, "open");
+});
+
+test("a drive under way at lunchtime gets a half hour for lunch, unless it ends at lunchtime", () => {
+  const tex = findPlace("Texarkana, TX");
+  const tyler = findPlace("Tyler, TX");
+  const meeting = ev("tex", "2027-04-19", 11 * 60, 12 * 60, { city: "Texarkana, TX" });
+  const withLunch = sched([meeting], {}, { tex: { visibility: "city" } });
+  const noLunch = build({ from: "2027-04-01", to: "2027-04-30", events: [meeting], settings: { tex: { visibility: "city" } }, overrides: {}, requests: [], config: mergeConfig({ ...baseConfig, lunch: null }) });
+  const firstOpen = (sc) => slotsFor(sc, "2027-04-19", tyler, NOW).find((x) => x.minutes >= 12 * 60 && x.status === "open");
+  const plain = firstOpen(noLunch);
+  const lunch = firstOpen(withLunch);
+  assert.ok(plain && lunch);
+  assert.equal(lunch.minutes, plain.minutes + 30, "the drive from Texarkana after noon allows for lunch");
+  assert.equal(lunch.legIn.lunch, 30);
+  assert.equal(lunch.legIn.total, leg(tex, tyler).total + 30);
+  // Driving from home to a noon visit: he eats at or after it, so no extra time.
+  const noon = evaluate(sched(), "2027-04-19", 12 * 60, tyler, NOW);
+  assert.equal(noon.status, "open");
+  assert.ok(!noon.legIn.lunch);
+  // A morning drive that's over before 11:30 gets none either.
+  assert.ok(!evaluate(sched(), "2027-04-19", 9 * 60, tyler, NOW).legIn.lunch);
 });
 
 test("days off take no visits and say so without saying where", () => {
