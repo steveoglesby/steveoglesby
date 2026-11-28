@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Schedule a Visit | Steve Oglesby</title>
+  <meta name="description" content="Ask Steve Oglesby, John Birch Society Field Coordinator, to visit your group. Pick an open time that leaves room for the drive.">
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Oswald:wght@300;400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/jbs.css">
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <a class="brand" href="/">Steve Oglesby</a>
+      <nav class="nav"><a href="/calendar/">Calendar</a><a href="/visit/" aria-current="page">Schedule a visit</a></nav>
+    </header>
+    <h1>Schedule a visit</h1>
+    <p class="lede">Visits run about two hours. Tell us where you'd meet, and the open times will leave room for Steve's drive.</p>
+    <p class="small">Steve confirms every request himself. Sundays are not available.</p>
+
+    <form id="visit" novalidate>
+      <section class="panel">
+        <h2>1. Where</h2>
+        <div class="row3">
+          <div class="suggest">
+            <label for="city">City or town</label>
+            <input id="city" name="city" autocomplete="off" required aria-autocomplete="list" aria-controls="city-list" placeholder="Start typing, e.g. Tyler">
+            <ul id="city-list" role="listbox" hidden></ul>
+          </div>
+          <div>
+            <label for="state">State</label>
+            <select id="state" name="state">
+              <option>TX</option><option>LA</option><option>AR</option><option>OK</option><option>MS</option>
+              <option>NM</option><option>KS</option><option>MO</option><option>AL</option><option>TN</option><option>GA</option><option>FL</option><option>CO</option>
+            </select>
+          </div>
+        </div>
+        <label for="venue">Meeting place</label>
+        <input id="venue" name="venue" placeholder="Church, library, restaurant, home…" maxlength="200">
+        <label for="address">Street address <span class="faint">(optional)</span></label>
+        <input id="address" name="address" maxlength="200">
+        <p class="small" id="where-note"></p>
+      </section>
+
+      <section class="panel" id="when" hidden>
+        <h2>2. When</h2>
+        <div class="days" id="days" role="group" aria-label="Pick a day"></div>
+        <div class="legend">
+          <span><i style="background:var(--ok)"></i>Open times</span>
+          <span><i style="background:var(--warn)"></i>Tight on drive time</span>
+        </div>
+        <div id="slots-box" hidden>
+          <h2 id="slots-title"></h2>
+          <div class="slots" id="slots" role="group" aria-label="Pick a start time"></div>
+        </div>
+        <div id="tight" class="notice" hidden>
+          <p id="tight-text"></p>
+          <label class="check"><input type="checkbox" id="accept-tight"> I understand Steve may not make it in time. Send the request anyway.</label>
+        </div>
+      </section>
+
+      <section class="panel" id="who" hidden>
+        <h2>3. About you and your group</h2>
+        <div class="row">
+          <div><label for="name">Your name</label><input id="name" name="name" required maxlength="100" autocomplete="name"></div>
+          <div><label for="organization">Group or organization</label><input id="organization" name="organization" maxlength="120" autocomplete="organization"></div>
+        </div>
+        <div class="row">
+          <div><label for="email">Email</label><input id="email" name="email" type="email" required maxlength="200" autocomplete="email"></div>
+          <div><label for="phone">Phone <span class="faint">(optional)</span></label><input id="phone" name="phone" type="tel" maxlength="40" autocomplete="tel"></div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="meeting_type">Kind of meeting</label>
+            <select id="meeting_type" name="meeting_type">
+              <option>Chapter meeting</option><option>Presentation or talk</option><option>One-on-one</option><option>Other</option>
+            </select>
+          </div>
+          <div><label for="attendance">About how many people?</label><input id="attendance" name="attendance" maxlength="40" inputmode="numeric"></div>
+        </div>
+        <label for="topic">Topic you'd like covered <span class="faint">(optional)</span></label>
+        <input id="topic" name="topic" maxlength="200">
+        <label for="needs">Projector, sound or other needs <span class="faint">(optional)</span></label>
+        <input id="needs" name="needs" maxlength="500">
+        <label for="notes">Anything else Steve should know <span class="faint">(optional)</span></label>
+        <textarea id="notes" name="notes" maxlength="2000"></textarea>
+        <div class="hp" aria-hidden="true"><label for="website">Website</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
+        <p class="error" id="error" role="alert"></p>
+        <button class="cta" type="submit" id="send">Send request</button>
+      </section>
+    </form>
+    <div id="done" class="success" hidden></div>
+  </div>
+  <script src="/assets/visit.js" defer></script>
+</body>
+</html>

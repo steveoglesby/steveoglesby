@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>My Schedule | Steve Oglesby</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Oswald:wght@300;400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/jbs.css">
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <a class="brand" href="/">Steve Oglesby</a>
+      <nav class="nav"><a href="/calendar/">Public calendar</a><a href="/visit/">Visit form</a></nav>
+    </header>
+    <h1>My schedule</h1>
+    <p class="small" id="synced"></p>
+    <div class="toolbar">
+      <label class="check" for="from" style="margin:0">From <input type="date" id="from" style="width:auto"></label>
+      <label class="check" for="weeks" style="margin:0">for
+        <select id="weeks" style="width:auto"><option value="2">2 weeks</option><option value="3" selected>3 weeks</option><option value="6">6 weeks</option><option value="13">3 months</option></select>
+      </label>
+      <button class="mini" id="reload" type="button">Show</button>
+    </div>
+    <p class="error" id="error" role="alert"></p>
+
+    <section id="requests-box" hidden>
+      <h2>Visit requests waiting on you</h2>
+      <div id="requests"></div>
+    </section>
+
+    <section id="trips-box" hidden>
+      <h2>B&amp;P details by month</h2>
+      <p class="small">Speaker, topic and (for Midland) the venue show on the public calendar once you fill them in.</p>
+      <div id="trips"></div>
+    </section>
+
+    <section>
+      <h2>Day by day</h2>
+      <div id="agenda"><p class="empty">Loading…</p></div>
+    </section>
+
+    <section class="panel">
+      <h2 id="entry-title">Add an entry</h2>
+      <p class="small">For things that aren't on your Google Calendar. They block time here and nowhere else.</p>
+      <form id="entry">
+        <input type="hidden" name="id">
+        <label for="e-title">What</label><input id="e-title" name="title" required maxlength="120">
+        <div class="row">
+          <div><label for="e-date">First day</label><input id="e-date" name="date" type="date" required></div>
+          <div><label for="e-end-date">Last day <span class="faint">(all-day entries)</span></label><input id="e-end-date" name="end_date" type="date"></div>
+        </div>
+        <label class="check"><input type="checkbox" name="all_day" id="e-allday"> All day (blocks the whole day)</label>
+        <div class="row" id="e-times">
+          <div><label for="e-start">Starts</label><input id="e-start" name="start" type="time"></div>
+          <div><label for="e-end">Ends</label><input id="e-end" name="end" type="time"></div>
+        </div>
+        <div class="row">
+          <div><label for="e-city">Town ("City, ST")</label><input id="e-city" name="city" maxlength="80" placeholder="Lubbock, TX"></div>
+          <div><label for="e-location">Place or address <span class="faint">(private unless public)</span></label><input id="e-location" name="location" maxlength="200"></div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="e-vis">On the public calendar</label>
+            <select id="e-vis" name="visibility"><option value="city">Town only</option><option value="public">Full details</option><option value="hidden">Hidden</option></select>
+          </div>
+          <div><label for="e-ptitle">Public title <span class="faint">(optional)</span></label><input id="e-ptitle" name="public_title" maxlength="120" placeholder="Private meeting"></div>
+        </div>
+        <label for="e-label">Public tag <span class="faint">(optional)</span></label><input id="e-label" name="label" maxlength="60" placeholder="Attending, happy to connect">
+        <label class="check"><input type="checkbox" name="tentative"> Time still to be confirmed</label>
+        <label class="check"><input type="checkbox" name="blocks" checked> Blocks visit requests</label>
+        <label for="e-desc">Private notes</label><textarea id="e-desc" name="description" maxlength="2000"></textarea>
+        <div class="toolbar"><button class="cta" type="submit">Save entry</button><button class="mini" type="button" id="e-clear">Clear</button></div>
+      </form>
+    </section>
+
+    <section class="panel">
+      <h2>Kits</h2>
+      <p class="small">Lists you reuse, one item per line. Add a kit to any meeting's list.</p>
+      <div id="kits"></div>
+      <form id="kit">
+        <input type="hidden" name="id">
+        <label for="k-name">Kit name</label><input id="k-name" name="name" maxlength="60" required placeholder="Presentation kit">
+        <label for="k-items">Items</label><textarea id="k-items" name="items" maxlength="3000" placeholder="Projector&#10;Clicker&#10;Sign-up sheets"></textarea>
+        <div class="toolbar"><button class="cta" type="submit">Save kit</button></div>
+      </form>
+    </section>
+  </div>
+  <script src="/assets/private.js" defer></script>
+</body>
+</html>
